@@ -28,7 +28,8 @@ public static class DtoMappingExtensions
         Description = eventItem.Description,
         StartDateTime = eventItem.StartDateTime,
         EndDateTime = eventItem.EndDateTime,
-        FacilityId = eventItem.FacilityId
+        FacilityId = eventItem.FacilityId,
+        VenueId = eventItem.Facility.VenueId
     };
 
     public static PackageResponseDto ToDto(this Package package) => new()

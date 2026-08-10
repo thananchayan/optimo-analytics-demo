@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { PackageItem } from '../../models/api.models';
 import { ApiService } from '../../services/api.service';
+import { AnalyticsService } from '../../services/analytics.service';
 import { CartService } from '../../services/cart.service';
 
 @Component({
@@ -65,6 +66,7 @@ export class PackageDetailsComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly api = inject(ApiService);
+  private readonly analytics = inject(AnalyticsService);
   private readonly cart = inject(CartService);
 
   readonly packageItem = signal<PackageItem | null>(null);
@@ -85,6 +87,7 @@ export class PackageDetailsComponent implements OnInit {
     this.api.getPackage(packageId).subscribe({
       next: (packageItem) => {
         this.packageItem.set(packageItem);
+        this.analytics.trackPackageView(packageItem);
         this.loading.set(false);
       },
       error: () => {
@@ -105,6 +108,7 @@ export class PackageDetailsComponent implements OnInit {
 
     this.quantityError.set('');
     this.cart.setPackage(packageItem, quantity);
+    this.analytics.trackAddToCart(packageItem, quantity);
     void this.router.navigate(['/cart']);
   }
 }

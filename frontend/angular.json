@@ -50,6 +50,10 @@
                 {
                   "replace": "src/environments/environment.ts",
                   "with": "src/environments/environment.development.ts"
+                },
+                {
+                  "replace": "src/app/services/analytics-logger.ts",
+                  "with": "src/app/services/analytics-logger.development.ts"
                 }
               ],
               "optimization": false,

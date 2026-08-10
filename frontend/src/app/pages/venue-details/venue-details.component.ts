@@ -4,6 +4,7 @@ import { forkJoin } from 'rxjs';
 
 import { Facility, Venue } from '../../models/api.models';
 import { ApiService } from '../../services/api.service';
+import { AnalyticsService } from '../../services/analytics.service';
 
 @Component({
   selector: 'app-venue-details',
@@ -52,6 +53,7 @@ import { ApiService } from '../../services/api.service';
 export class VenueDetailsComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(ApiService);
+  private readonly analytics = inject(AnalyticsService);
 
   readonly venue = signal<Venue | null>(null);
   readonly facilities = signal<Facility[]>([]);
@@ -74,6 +76,10 @@ export class VenueDetailsComponent implements OnInit {
       next: ({ venue, facilities }) => {
         this.venue.set(venue);
         this.facilities.set(facilities);
+        this.analytics.trackEvent('view_venue', {
+          venue_id: venue.id,
+          venue_name: venue.name
+        });
         this.loading.set(false);
       },
       error: () => {

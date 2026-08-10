@@ -177,3 +177,4 @@ C:\Users\thana\AppData\Local\Temp\optimo-dto-api-build\OptimoAnalytics.Api.deps.
 C:\Users\thana\AppData\Local\Temp\optimo-dto-api-build\OptimoAnalytics.Api.runtimeconfig.json
 C:\Users\thana\AppData\Local\Temp\optimo-dto-api-build\OptimoAnalytics.Api.dll
 C:\Users\thana\AppData\Local\Temp\optimo-dto-api-build\OptimoAnalytics.Api.pdb
+C:\Users\thana\OneDrive\Desktop\Thana\Unicom SD\optimo-analytics-demo\backend\obj\Debug\net10.0\OptimoAnalytics.Api.sourcelink.json

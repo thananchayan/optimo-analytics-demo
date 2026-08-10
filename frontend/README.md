@@ -27,4 +27,4 @@ The compiled application is written to `dist/optimo-analytics-demo`.
 Home -> Venues -> Facility -> Event -> Package -> Cart -> Checkout -> Payment -> Booking Success
 ```
 
-Payment is simulated through the backend. No real payment provider or GA4 integration is included.
+Payment is simulated through the backend. GA4 page views are sent through the Google tag (`gtag.js`); Google Tag Manager is not used.

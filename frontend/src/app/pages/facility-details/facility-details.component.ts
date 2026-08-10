@@ -5,6 +5,7 @@ import { forkJoin } from 'rxjs';
 
 import { EventItem, Facility } from '../../models/api.models';
 import { ApiService } from '../../services/api.service';
+import { AnalyticsService } from '../../services/analytics.service';
 
 @Component({
   selector: 'app-facility-details',
@@ -52,6 +53,7 @@ import { ApiService } from '../../services/api.service';
 export class FacilityDetailsComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(ApiService);
+  private readonly analytics = inject(AnalyticsService);
 
   readonly facility = signal<Facility | null>(null);
   readonly events = signal<EventItem[]>([]);
@@ -74,6 +76,11 @@ export class FacilityDetailsComponent implements OnInit {
       next: ({ facility, events }) => {
         this.facility.set(facility);
         this.events.set(events);
+        this.analytics.trackEvent('view_facility', {
+          venue_id: facility.venueId,
+          facility_id: facility.id,
+          facility_name: facility.name
+        });
         this.loading.set(false);
       },
       error: () => {

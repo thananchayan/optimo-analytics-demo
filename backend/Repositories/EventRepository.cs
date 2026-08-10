@@ -10,6 +10,7 @@ public sealed class EventRepository(AppDbContext dbContext) : IEventRepository
     {
         return await dbContext.Events
             .AsNoTracking()
+            .Include(eventItem => eventItem.Facility)
             .OrderBy(eventItem => eventItem.StartDateTime)
             .ToListAsync(cancellationToken);
     }
@@ -20,6 +21,7 @@ public sealed class EventRepository(AppDbContext dbContext) : IEventRepository
     {
         return await dbContext.Events
             .AsNoTracking()
+            .Include(eventItem => eventItem.Facility)
             .Where(eventItem => eventItem.FacilityId == facilityId)
             .OrderBy(eventItem => eventItem.StartDateTime)
             .ToListAsync(cancellationToken);
@@ -29,6 +31,7 @@ public sealed class EventRepository(AppDbContext dbContext) : IEventRepository
     {
         return dbContext.Events
             .AsNoTracking()
+            .Include(eventItem => eventItem.Facility)
             .FirstOrDefaultAsync(eventItem => eventItem.Id == id, cancellationToken);
     }
 }

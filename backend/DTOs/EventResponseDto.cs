@@ -8,4 +8,5 @@ public sealed class EventResponseDto
     public DateTime StartDateTime { get; init; }
     public DateTime EndDateTime { get; init; }
     public int FacilityId { get; init; }
+    public int VenueId { get; init; }
 }

@@ -1,8 +1,9 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
 import { ApiService } from '../../services/api.service';
+import { AnalyticsService } from '../../services/analytics.service';
 import { CartService } from '../../services/cart.service';
 
 @Component({
@@ -40,13 +41,33 @@ import { CartService } from '../../services/cart.service';
     </section>
   `
 })
-export class PaymentComponent {
+export class PaymentComponent implements OnInit {
   private readonly api = inject(ApiService);
+  private readonly analytics = inject(AnalyticsService);
   private readonly router = inject(Router);
   readonly cart = inject(CartService);
 
   readonly loading = signal(false);
   readonly error = signal('');
+
+  ngOnInit(): void {
+    const item = this.cart.selection();
+    const bookingId = this.cart.activeBookingId();
+
+    if (
+      !bookingId ||
+      !item ||
+      item.package.id <= 0 ||
+      !Number.isFinite(item.package.price) ||
+      item.package.price < 0 ||
+      !Number.isInteger(item.quantity) ||
+      item.quantity <= 0
+    ) {
+      return;
+    }
+
+    this.analytics.trackPaymentInfo(item.package, item.quantity);
+  }
 
   simulatePayment(): void {
     const bookingId = this.cart.activeBookingId();
@@ -59,7 +80,10 @@ export class PaymentComponent {
     this.error.set('');
 
     this.api.payBooking(bookingId).subscribe({
-      next: (booking) => void this.router.navigate(['/booking-success', booking.id]),
+      next: (booking) => {
+        this.analytics.trackPurchase(booking);
+        void this.router.navigate(['/booking-success', booking.id]);
+      },
       error: () => {
         this.error.set('The demo payment could not be completed. The booking may already be paid.');
         this.loading.set(false);

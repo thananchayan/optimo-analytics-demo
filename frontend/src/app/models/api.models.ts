@@ -19,6 +19,7 @@ export interface EventItem {
   startDateTime: string;
   endDateTime: string;
   facilityId: number;
+  venueId: number;
 }
 
 export interface PackageItem {

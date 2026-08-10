@@ -1,8 +1,9 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
 import { ApiService } from '../../services/api.service';
+import { AnalyticsService } from '../../services/analytics.service';
 import { CartService } from '../../services/cart.service';
 
 @Component({
@@ -61,13 +62,31 @@ import { CartService } from '../../services/cart.service';
     </section>
   `
 })
-export class CheckoutComponent {
+export class CheckoutComponent implements OnInit {
   private readonly api = inject(ApiService);
+  private readonly analytics = inject(AnalyticsService);
   private readonly router = inject(Router);
   readonly cart = inject(CartService);
 
   readonly loading = signal(false);
   readonly error = signal('');
+
+  ngOnInit(): void {
+    const item = this.cart.selection();
+
+    if (
+      !item ||
+      item.package.id <= 0 ||
+      !Number.isFinite(item.package.price) ||
+      item.package.price < 0 ||
+      !Number.isInteger(item.quantity) ||
+      item.quantity <= 0
+    ) {
+      return;
+    }
+
+    this.analytics.trackBeginCheckout(item.package, item.quantity);
+  }
 
   continueToPayment(): void {
     const item = this.cart.selection();
