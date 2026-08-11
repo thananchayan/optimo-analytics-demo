@@ -5,7 +5,11 @@
   <title>Optimo Analytics Demo</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Replace this single value when using a different GA4 web stream. -->
+  <meta name="ga4-measurement-id" content="G-957Y1WF2E5">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <!-- Runs synchronously before the Angular application scripts. -->
+  <script src="ga4-bootstrap.js"></script>
 </head>
 <body>
   <app-root></app-root>

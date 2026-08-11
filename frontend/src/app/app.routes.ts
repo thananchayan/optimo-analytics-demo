@@ -1,5 +1,19 @@
 import { Routes } from '@angular/router';
 
+import { environment } from '../environments/environment';
+
+const developmentOnlyRoutes: Routes = environment.production
+  ? []
+  : [
+      {
+        path: 'analytics-test',
+        loadComponent: () =>
+          import('./pages/analytics-test/analytics-test.component').then(
+            (m) => m.AnalyticsTestComponent
+          )
+      }
+    ];
+
 export const routes: Routes = [
   {
     path: '',
@@ -54,5 +68,6 @@ export const routes: Routes = [
         (m) => m.BookingSuccessComponent
       )
   },
+  ...developmentOnlyRoutes,
   { path: '**', redirectTo: '' }
 ];

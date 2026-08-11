@@ -1,65 +1,56 @@
-# GA4 Local Testing with DebugView
+# GA4 local testing with DebugView
 
-## How `debug_mode` works
+## Debug mode
 
-GA4 DebugView displays events marked with `debug_mode: true`. For this Angular application, development configuration adds `debug_mode: true` to the Google tag `config` command. That marks all events from the local development session—including route page views and ecommerce events—as debug traffic.
+Development builds add `debug_mode: true` to each event sent by `AnalyticsService`. Production builds omit the field. Console analytics logging is also replaced with no-op functions in production.
 
-Google specifies that setting `debug_mode` to `false` does not disable it. The field must be omitted. The production environment therefore omits `debug_mode` completely instead of sending `false`.
-
-Configuration:
-
-| Angular environment | `ga4DebugMode` | Console analytics logging |
-| --- | --- | --- |
+| Angular environment | `ga4DebugMode` | Console logging |
+|---|---:|---:|
 | Development (`ng serve`) | `true` | Enabled |
-| Production (`ng build`) | `false`; parameter omitted | Disabled |
+| Production (`ng build`) | `false` / omitted | Disabled |
 
-The development console prints events in this format:
+Development output includes:
 
 ```text
-[Analytics]
-Event: view_venue
-Parameters: { venue_id: 1, venue_name: "Grand Hall" }
+[GA4] Google tag available
+[GA4] Angular analytics initialized
+[GA4] page_view {...}
+[GA4] view_venue {...}
+[GA4] purchase {...}
 ```
 
-## Open DebugView
+## Start testing
 
 1. Start the backend at `http://localhost:5079`.
-2. From `frontend/`, run `npm start` or `ng serve` so Angular uses the development environment.
-3. Open the local Angular application and the browser developer console.
-4. In Google Analytics, open the configured GA4 property.
-5. Go to **Admin → Data display → DebugView**.
-6. If more than one device is shown, select the current browser under **DEBUG DEVICE**.
-7. Perform the journey below. Events normally appear in DebugView within seconds; select an event to inspect its parameters.
+2. From `frontend/`, run `npm start`.
+3. Open `http://localhost:4200` in a browser without analytics blocking.
+4. Open **Admin → Data display → DebugView** in the configured GA4 property.
+5. Select the current debug device and complete a new booking.
 
-No extra GA4 identifier is required. DebugView uses the existing Measurement ID (`G-957Y1WF2E5`) and the `debug_mode` marker. You need access to your GA4 property in your own browser to view DebugView, but the application does not need a property ID, stream ID, API secret, OAuth credentials, or Google account password.
+No property ID, stream ID, API secret, OAuth credential, password, or additional debug identifier is needed.
 
-## Event test journey
+## Expected events
 
-Use a new sample booking when testing the complete funnel because the backend correctly rejects paying an already-paid booking.
+```text
+session_start (automatic)
+page_view
+view_venue
+view_facility
+view_event
+view_item
+add_to_cart
+begin_checkout
+add_payment_info
+purchase
+```
 
-| Event | Test action | Key checks |
-| --- | --- | --- |
-| `page_view` | Navigate between Angular routes. | `page_path`, `page_location`, and `page_title` are present; one event appears for each completed navigation. |
-| `view_venue` | Open a Venue Details page. | `venue_id` and `venue_name` match the loaded venue. |
-| `view_facility` | Open a Facility Details page. | `venue_id`, `facility_id`, and `facility_name` match the loaded facility. |
-| `view_event` | Open an Event Details page. | `venue_id`, `facility_id`, `event_id`, and `event_name` match the loaded event. |
-| `view_item` | Open a Package Details page. | Currency is `GBP`; value and item price match the backend package price; view quantity is `1`. |
-| `add_to_cart` | Enter a valid quantity and select **Add to Cart**. | Value equals price × quantity and the item quantity matches the selection. Invalid quantities must not send the event. |
-| `begin_checkout` | Proceed from Cart to Checkout with a valid selection. | Currency, value, and item data match the cart. Rerendering the page must not create another event. |
-| `add_payment_info` | Create the pending booking and reach Payment. | `payment_type` is `demo_card`; no payment-card or personal information is present. |
-| `purchase` | Select **Simulate Successful Payment** and wait for the backend to return a Paid booking. | `transaction_id` equals `BookingReference`; value equals backend `TotalAmount`; the event appears before navigation to Booking Success. A failed payment or confirmation-page refresh must not send it. |
-
-For every action, compare DebugView with the development console entry. Components do not call `gtag` directly; all logs and events pass through `AnalyticsService`.
+For `purchase`, verify `transaction_id`, `currency`, `value`, and `items`. It must appear only after the backend returns a Paid booking and before the Booking Success page view.
 
 ## Troubleshooting
 
-- Confirm the frontend was started in development mode. A production build intentionally does not mark events as debug traffic.
-- Check the browser Network tab for requests to `google-analytics.com/g/collect` or `analytics.google.com/g/collect`.
-- Temporarily disable ad blockers or privacy extensions if they block the Google tag.
-- If consent or client-side privacy controls are enabled later, analytics events will not appear until the required consent is granted.
-- DebugView is intended for immediate validation. Standard GA4 reports can take longer to process events.
-
-Official references:
-
-- [Monitor events in DebugView](https://support.google.com/analytics/answer/7201382)
-- [Verify and troubleshoot your Google Analytics setup](https://developers.google.com/analytics/devguides/collection/ga4/troubleshoot)
+- Check Network for `google-analytics.com/g/collect` or `analytics.google.com/g/collect`.
+- Disable extensions that produce `ERR_BLOCKED_BY_CLIENT`.
+- Check that the first page view contains the complete UTM landing URL.
+- Do not manually send `session_start` or session/client IDs.
+- If an Active Developer Traffic filter excludes debug traffic, development events can appear in DebugView but be absent from standard reports.
+- Standard reports can take longer to process than DebugView.

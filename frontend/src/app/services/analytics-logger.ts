@@ -4,3 +4,7 @@ export function logAnalyticsEvent(
 ): void {
   // Production logger: intentionally empty.
 }
+
+export function logAnalyticsStatus(_message: string): void {
+  // Production logger: intentionally empty.
+}

@@ -1,39 +1,72 @@
-# GA4 Integration
+# GA4 integration
 
-## Overview
+## Architecture
 
-The Angular application uses the Google tag (`gtag.js`) directly with GA4 Measurement ID `G-957Y1WF2E5`. It does not use Google Tag Manager or a third-party Angular analytics package.
+Optimo Analytics Demo uses `gtag.js` directly. It does not use Google Tag Manager or an Angular analytics package.
 
-## Configuration
+The single initialization path is:
 
-The Measurement ID is stored in both Angular environment files under `ga4MeasurementId`:
+```text
+index.html
+→ ga4-bootstrap.js
+→ dataLayer and gtag
+→ Consent Mode default
+→ gtag('js')
+→ one gtag('config') with send_page_view: false
+→ request gtag.js
+→ Angular bootstrap
+→ AnalyticsService sends events
+```
 
-- `frontend/src/environments/environment.ts`
-- `frontend/src/environments/environment.development.ts`
+`AnalyticsService` does not create the Google script and does not run consent, `js`, or `config` commands.
 
-The development configuration enables GA4 debug mode so local events can be inspected with GA4 DebugView.
+## Measurement ID
 
-## How it works
+The Measurement ID is stored once in `frontend/src/index.html`:
 
-`AnalyticsService` performs the equivalent of the Google-provided tag snippet:
+```html
+<meta name="ga4-measurement-id" content="G-957Y1WF2E5">
+```
 
-1. Creates `window.dataLayer` and `window.gtag`.
-2. Loads `https://www.googletagmanager.com/gtag/js` asynchronously with the configured Measurement ID.
-3. Initializes the Google tag once during Angular application startup.
-4. Listens for completed Angular Router navigations.
-5. Sends one `page_view` event for each distinct SPA route.
+To use another web stream, replace only the `content` value with its `G-XXXXXXXXXX` Measurement ID. `ga4-bootstrap.js` validates and reads that value for both configuration and the Google script URL.
 
-Automatic page-view sending is disabled in the initial `config` command because Angular route changes are tracked manually. This prevents duplicate initial page views.
+Angular environment replacement cannot directly inject an environment value into a static `index.html` without adding custom build machinery. A single meta value is the simplest configurable option for this demo and avoids duplicating the ID.
 
-## Analytics service API
+## Consent default
 
-Components should depend on `AnalyticsService` rather than call `window.gtag` directly. The service exposes:
+The demo has no consent banner or advertising features. Before any measurement command, it sets:
 
-- `trackPageView(url, pageTitle?)` for page navigation tracking.
-- `trackEvent(eventName, parameters?)` as the reusable boundary for future events.
+```javascript
+{
+  analytics_storage: 'granted',
+  ad_storage: 'denied',
+  ad_user_data: 'denied',
+  ad_personalization: 'denied'
+}
+```
 
-At present, only `trackPageView` is used. `trackEvent` is available for later funnel instrumentation, but no product-specific events are configured in this step.
+This preserves analytics measurement and explicitly denies advertising storage, advertising user data, and advertising personalization. These values describe this learning/demo implementation; review the privacy requirements before publishing it to real users.
 
-## Current scope
+The default is called once. If a consent control is added later, changes resulting from the user's choice must use `gtag('consent', 'update', ...)`, not another default call.
 
-This step tracks page views only. Booking funnel events such as `view_item`, `add_to_cart`, `begin_checkout`, and `purchase` are not included yet and can be added deliberately in a later analytics event-tracking step.
+## Page views
+
+The base config uses `send_page_view: false`. Angular subscribes once to completed `NavigationEnd` events and sends one manual `page_view` per distinct URL. The event includes:
+
+- `page_title`
+- `page_location` from `window.location.href`
+- `page_path` from `urlAfterRedirects`
+
+The first landing page therefore retains the complete UTM query string. To prevent duplicate SPA page views, also disable **Page changes based on browser history events** in the web stream's Enhanced Measurement page-view settings.
+
+## AnalyticsService
+
+Components call `AnalyticsService`, never `window.gtag` directly. Its responsibilities are:
+
+- route page views;
+- custom venue/facility/event events;
+- ecommerce event mapping;
+- purchase validation and session-storage duplicate protection;
+- development-only `debug_mode` on events.
+
+GA4 continues to create `session_start`, client IDs, and session IDs automatically.

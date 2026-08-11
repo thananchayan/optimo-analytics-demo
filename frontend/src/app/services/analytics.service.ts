@@ -5,9 +5,8 @@ import { distinctUntilChanged, filter, map } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 import { Booking, PackageItem } from '../models/api.models';
-import { logAnalyticsEvent } from './analytics-logger';
+import { logAnalyticsEvent, logAnalyticsStatus } from './analytics-logger';
 
-const GOOGLE_TAG_SCRIPT_ID = 'optimo-google-tag';
 const DEMO_PAYMENT_TYPE = 'demo_card';
 const TRACKED_PURCHASES_STORAGE_KEY = 'optimo-ga4-purchases';
 
@@ -25,26 +24,21 @@ interface Ga4Item {
 export class AnalyticsService {
   private readonly document = inject(DOCUMENT);
   private readonly router = inject(Router);
-  private readonly measurementId = environment.ga4MeasurementId;
-  private initialized = false;
+  private analyticsReady = false;
 
   initialize(): void {
-    if (this.initialized || !/^G-[A-Z0-9]+$/.test(this.measurementId)) {
+    if (this.analyticsReady) {
       return;
     }
 
-    this.initialized = true;
-    this.initializeDataLayer();
-    this.loadGoogleTagScript();
-
-    window.gtag('js', new Date());
-    const configParameters: AnalyticsParameters = { send_page_view: false };
-
-    if (environment.ga4DebugMode) {
-      configParameters['debug_mode'] = true;
+    if (typeof window.gtag !== 'function' || window.optimoGa4Configured !== true) {
+      logAnalyticsStatus('Google tag unavailable');
+      return;
     }
 
-    window.gtag('config', this.measurementId, configParameters);
+    logAnalyticsStatus('Google tag available');
+    this.analyticsReady = true;
+    logAnalyticsStatus('Angular analytics initialized');
 
     this.router.events
       .pipe(
@@ -56,12 +50,16 @@ export class AnalyticsService {
   }
 
   trackEvent(eventName: string, parameters: AnalyticsParameters = {}): boolean {
-    if (!this.initialized || typeof window.gtag !== 'function') {
+    if (!this.analyticsReady || typeof window.gtag !== 'function') {
       return false;
     }
 
-    logAnalyticsEvent(eventName, parameters);
-    window.gtag('event', eventName, parameters);
+    const eventParameters = environment.ga4DebugMode
+      ? { ...parameters, debug_mode: true }
+      : parameters;
+
+    logAnalyticsEvent(eventName, eventParameters);
+    window.gtag('event', eventName, eventParameters);
     return true;
   }
 
@@ -178,25 +176,6 @@ export class AnalyticsService {
     } catch {
       // Analytics storage failures must not interrupt a successful booking flow.
     }
-  }
-
-  private initializeDataLayer(): void {
-    window.dataLayer = window.dataLayer || [];
-    window.gtag = function () {
-      window.dataLayer.push(arguments);
-    } as Window['gtag'];
-  }
-
-  private loadGoogleTagScript(): void {
-    if (this.document.getElementById(GOOGLE_TAG_SCRIPT_ID)) {
-      return;
-    }
-
-    const script = this.document.createElement('script');
-    script.id = GOOGLE_TAG_SCRIPT_ID;
-    script.async = true;
-    script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(this.measurementId)}`;
-    this.document.head.appendChild(script);
   }
 
 }
